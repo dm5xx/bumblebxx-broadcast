@@ -16,9 +16,9 @@ g++ -std=gnu++17 -O2 -Wall -Wextra -Werror -Wno-unused-parameter \
 echo "== bridge tests"
 python3 test/test_bridge.py "$BUILD/bridge_test"
 
-echo "== Python bridge tests"
-PYTHONPATH=python BUMBLEBXX_HOST_TEST_BIN="$BUILD/bridge_test" \
-    python3 -m unittest discover -s python/tests -p "test_*.py" -v
+echo "== Python server tests (incl. interop with the firmware bridge)"
+BUMBLEBXX_HOST_TEST_BIN="$BUILD/bridge_test" \
+    python3 -m unittest discover -s test/python -p "test_*.py"
 
 if command -v node >/dev/null; then
     echo "== web UI JavaScript syntax"

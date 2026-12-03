@@ -149,63 +149,94 @@ pio run
 
 The partition table must be flashed over USB during initial setup. After that, firmware can be uploaded from the **Update** tab. Upload `.pio/build/wt32-eth01/firmware.bin`—not `bootloader.bin` or `partitions.bin`.
 
-## Python bridge node
+## PC versions
 
-The Python implementation is a complete bridge node. Run it on a Debian server as a foreground process or systemd service, or use its native desktop GUI on Windows, Debian, or macOS. It can connect to existing WT32 nodes; all nodes must use the same TCP port, node list, and shared key.
+Besides the WT32-ETH01 firmware there are two PC versions. Both use the same TCP protocol and can join a mesh with WT32 nodes; all nodes must use the same TCP port, node list, and shared key.
 
-The GUI provides **Settings** and **Status** tabs, start/stop controls, peer connection state, and packet counters. With **Local IPv4 override** blank, the node selects the source address for each peer route automatically. An override is used for all peers and binds the TCP listener to that address; leave it blank on multi-interface hosts unless one source address is intentionally required.
+| Version | Platform | File |
+|---|---|---|
+| Desktop app | Windows x64 | `bumblebxx-broadcast.exe` |
+| Desktop app | Debian amd64 | `bumblebxx-broadcast_<version>_amd64.deb` |
+| Server (console) | Debian/Linux, any OS with Python 3.10+ | `bumblebxx_server.py` (single file, standard library only) |
 
-### Debian server
+### Desktop app (Windows, Debian)
 
-Download the `amd64` `.deb` from a GitHub Actions run or release, then install and configure it:
+The desktop app (Qt/PySide6) looks like the web UI of the WT32-ETH01: the same **Status**, **Settings**, and **Update** tabs, cards, and status pills. Changes for a PC:
+
+- **Settings → Network** contains only the name and an optional **Local IPv4** address. The PC's own network settings are not changed. Leave Local IPv4 empty: then the node chooses the source address for each peer route itself. If you set it, it is used for all peers and binds the TCP listener to that address.
+- There is no admin password, because there is no web server.
+- **Update** shows the version and configuration file. To update, install the new `.exe` or `.deb`; settings are kept. **Restart** restarts the bridge.
+
+The app starts the bridge automatically if a configuration exists and stops it when the window closes. Configuration: `%APPDATA%\bumblebxx\config.json` (Windows), `~/.config/bumblebxx/config.json` (Linux).
 
 ```sh
 sudo apt install ./bumblebxx-broadcast_<version>_amd64.deb
-sudoedit /etc/bumblebxx/config.json
-sudo systemctl enable --now bumblebxx-broadcast
-sudo systemctl status bumblebxx-broadcast
+bumblebxx-broadcast
 ```
 
-The package installs both the desktop application and the systemd unit. The service is not enabled automatically. Its initial JSON configuration is an example; set the actual UDP ports, complete node list, shared key, and optional local IP before starting it. After edits, restart with `sudo systemctl restart bumblebxx-broadcast`; logs are available through `sudo journalctl -u bumblebxx-broadcast`.
+### Debian server (single file)
 
-To run the node manually in the foreground instead:
+`bumblebxx_server.py` runs standalone and is controlled entirely from the console:
 
 ```sh
-bumblebxx --check-config
-bumblebxx --service
+python3 bumblebxx_server.py
 ```
 
-`bumblebxx` without `--service` opens the desktop GUI. The Linux GUI reads `~/.config/bumblebxx/config.json`; the system service uses `/etc/bumblebxx/config.json`.
+The menu shows the status like the web UI (mesh, peers with error hints, UDP port table) and offers: live status (refreshes every 2 s), settings (name, UDP ports, TCP port, nodes, shared key, local IPv4), start/stop, restart, and log. **Save & restart** in the settings menu validates the values, saves them, and restarts the bridge. Leaving the menu stops the bridge.
 
-### Windows and macOS desktop apps
+For continuous operation, use headless mode with systemd. The configuration is created once in the menu as root, or written as an example and edited:
 
-Download the platform-specific executable or disk image from a workflow's **Artifacts** or from a versioned GitHub release. Launch the app, enter the same mesh settings as the WT32 nodes, and select **Start bridge**. The app persists settings in the user's configuration directory.
+```sh
+sudo install -m 755 bumblebxx_server.py /usr/local/bin/
+sudo /usr/local/bin/bumblebxx_server.py --config /etc/bumblebxx/config.json   # configure in the menu, exit with 0
+sudo /usr/local/bin/bumblebxx_server.py --systemd-unit | sudo tee /etc/systemd/system/bumblebxx.service
+sudo systemctl enable --now bumblebxx
+journalctl -u bumblebxx -f
+```
 
-| Platform | Build artifacts |
+| Option | Effect |
 |---|---|
-| Windows | x64 `.exe` and ARM64 `.exe` |
-| Debian desktop/server | amd64 `.deb` |
-| macOS | Intel `x86_64` `.dmg` and Apple Silicon `arm64` `.dmg` |
+| *(none)* | Interactive console menu |
+| `--service` | Headless in the foreground, logs to stdout (systemd) |
+| `--config <file>` | Configuration file (default: `~/.config/bumblebxx/config.json`, as root `/etc/bumblebxx/config.json`) |
+| `--check-config` | Validate the configuration |
+| `--write-example-config` | Write an example configuration |
+| `--systemd-unit` | Print a systemd unit for this file |
 
-The macOS DMGs are unsigned, as requested. The Windows executable is also unsigned. macOS may require the user to explicitly allow the app to open.
+## Build all versions
 
-### Build and download artifacts
+`batch.sh` builds all versions into `dist/`. The repository contains everything needed for this (sources, build scripts, pinned Python build requirements in `desktop/requirements.txt`, PlatformIO platform version in `platformio.ini`) plus the last build results in `dist/`; a fresh `git clone` followed by `./batch.sh` rebuilds everything.
 
-GitHub Actions builds every supported desktop target on each push, pull request, and manual workflow run. Each platform/architecture is a separate downloadable workflow artifact, so individual builds can be selected. Pushing a version tag of the form `v<version>` publishes all desktop artifacts together as a GitHub release; the tag must match the package version in `python/pyproject.toml`.
+```sh
+./batch.sh                 # test firmware server exe deb
+./batch.sh exe deb         # only selected targets
+```
 
-CI builds each binary on its native operating system and CPU architecture. The Debian package is built on Ubuntu 22.04 for Debian `amd64`. The Python package requires Python 3.10 or newer. The Linux package includes a systemd unit and desktop entry.
+| Target | Result | Builds on |
+|---|---|---|
+| `test` | C++ bridge, Python server, firmware/Python interop | Linux / WSL |
+| `firmware` | `dist/firmware.bin` | Windows or Linux (`pio`) |
+| `server` | `dist/bumblebxx_server.py` (compile check + unit tests) | Windows or Linux |
+| `exe` | `dist/bumblebxx-broadcast.exe` (PyInstaller, one file) | Windows only |
+| `deb` | `dist/bumblebxx-broadcast_<version>_amd64.deb` | Linux / WSL |
+
+On Windows, start `batch.sh` in Git Bash. `test` and `deb` then run automatically in WSL (`WSL_DISTRO`, default `Debian`). PySide6 and PyInstaller are installed in separate virtual environments (`build/venv-win`, in WSL `~/.cache/bumblebxx-build`). The version comes from `__version__` in `server/bumblebxx_server.py`.
+
+One-time setup of the Debian/WSL build system (Qt runtime libraries are also needed at build time):
+
+```sh
+sudo apt install python3-venv binutils g++ libgl1 libegl1 libfontconfig1 libfreetype6 libdbus-1-3 libglib2.0-0 libxkbcommon0 libxkbcommon-x11-0 libx11-xcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xkb1
+```
 
 ## Tests
-
-Host tests are run with the project script, not `pio test`:
 
 ```sh
 bash test/run.sh
 ```
 
-The script builds the actual bridge code as a host program and tests, among other things, ordered forwarding of 500 packets, connection negotiation, frame reassembly, split horizon, wrong keys, and peer timeouts. If Node.js is installed, it also checks the syntax of the embedded JavaScript blocks.
+The script builds the actual bridge code as a host program and tests, among other things, ordered forwarding of 500 packets, connection negotiation, frame reassembly, split horizon, wrong keys, and peer timeouts. It then tests the Python server (`test/python`), including a mesh connection between the Python server and the C++ bridge. If Node.js is installed, it also checks the syntax of the embedded JavaScript blocks.
 
-Requirements: Linux or WSL, `g++`, Python 3, and optionally Node.js. The loopback tests use multiple `127.0.0.x` addresses.
+Requirements: Linux or WSL, `g++`, Python 3.10+, and optionally Node.js. The loopback tests use multiple `127.0.0.x` addresses.
 
 ## Technical details
 
@@ -270,7 +301,3 @@ The web UI is included in the firmware; SPIFFS/LittleFS is not used.
 | Peer connected, discovery missing | Add the UDP port on the node receiving the local broadcast; check the device's source and destination port |
 | Web UI unreachable | Check DHCP lease/IP, HTTP port 80, and local Ethernet |
 | Connection remains down after a network change | Check routes between LAN subnets and the static IP/DHCP reservation |
-
-## CI
-
-GitHub Actions runs C++/Python interoperability tests, builds the Windows, Debian, and macOS desktop applications, and builds the firmware on every push and pull request. The desktop builds run natively for Windows x64/ARM64, Debian amd64, and macOS Intel/Apple Silicon. A matching `v<version>` tag publishes all desktop artifacts in one GitHub release. The firmware job also checks that the image fits in an OTA slot and publishes build artifacts.

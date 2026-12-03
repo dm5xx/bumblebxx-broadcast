@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=bumblebxx broadcast
-Comment=UDP broadcast bridge for routed networks
-Exec=/usr/bin/bumblebxx
-Icon=network-workgroup
-Terminal=false
-Categories=Network;Utility;

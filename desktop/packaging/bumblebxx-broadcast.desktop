@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=bumblebxx broadcast
+Comment=UDP broadcast bridge for routed networks and Layer 3 VPNs
+Exec=bumblebxx-broadcast
+Icon=bumblebxx-broadcast
+Terminal=false
+Categories=Network;
