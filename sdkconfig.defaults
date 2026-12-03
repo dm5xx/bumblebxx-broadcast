@@ -1,0 +1,39 @@
+# bumblebee broadcast – ESP-IDF base settings
+# (After changes run "pio run -t fullclean" so the sdkconfig is regenerated.)
+
+# --- Flash and partitions
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+
+# --- CPU / Compiler / RTOS
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_FREERTOS_HZ=1000
+
+# --- lwIP: more sockets, larger queues, TCP/IP task on core 0 (bridge runs on core 1)
+CONFIG_LWIP_MAX_SOCKETS=48
+CONFIG_LWIP_TCPIP_TASK_AFFINITY_CPU0=y
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=32
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=32
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=11488
+CONFIG_LWIP_TCP_WND_DEFAULT=11488
+CONFIG_LWIP_IRAM_OPTIMIZATION=y
+
+# --- Ethernet DMA buffers (broadcast bursts)
+CONFIG_ETH_DMA_RX_BUFFER_NUM=20
+CONFIG_ETH_DMA_TX_BUFFER_NUM=10
+
+# --- Web server: browsers send long headers (otherwise error 431)
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
+
+# --- Firmware update: roll back if the new firmware does not come up
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# --- Crash analysis in flash
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
