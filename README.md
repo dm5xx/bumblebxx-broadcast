@@ -10,7 +10,7 @@ A device sends UDP to `255.255.255.255`—for example, to discover a radio, cont
 
 > **In short:** receive a local UDP broadcast → carry it through the VPN over TCP → broadcast it on the same UDP port in the other LAN.
 
-![Diagram: forwarding UDP broadcasts across a Layer 3 WireGuard VPN](docs/images/architecture.svg)
+![Diagram: forwarding UDP broadcasts across a Layer 3 WireGuard VPN between four sites (two WT32-ETH01, Debian server, Debian desktop app) and a WireGuard client PC (Windows app)](docs/images/architecture.svg)
 
 **Important:** This is not a Layer 2 tunnel. The bridge binds only the explicitly configured UDP ports. UDP packets received on those ports—including broadcasts and unicast packets addressed to the bridge IP—are sent as broadcasts in the destination LAN. ARP, DHCP, multicast, TCP, and other traffic are not transparently tunneled.
 
