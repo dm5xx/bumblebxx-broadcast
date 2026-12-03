@@ -1,99 +1,228 @@
-# bumblebee broadcast – UDP broadcast mesh (WT32-ETH01, ESP-IDF)
+# bumblebxx broadcast
 
-Forwards UDP broadcasts between up to **16 networks**, e.g. across a WireGuard link between FRITZ!Box routers.
-Every node connects to every other node via TCP (full mesh).
+### Forward UDP broadcasts across routed networks and Layer 3 VPNs
 
-- Each node has **its own list of UDP ports** it listens on (comma-separated, e.g. `5555, 5556, 4992`, max. 16).
-  The list is empty by default. A node with an empty list only receives.
-- Whatever a node hears is sent to all other nodes. Each of them broadcasts it as `255.255.255.255:<original port>`,
-  **always on the original port**, even if that node does not listen on the port itself.
-- The **mesh TCP port** defaults to 5555. It can be changed, but must be the same on all nodes.
+A device sends UDP to `255.255.255.255`—for example, to discover a radio, controller, or other service on its local network. A Layer 3 router normally does not forward this limited broadcast to other networks. A WireGuard tunnel does not turn two LANs into one broadcast domain either.
 
-## Technology
-- Pure **ESP-IDF 5.3** (PlatformIO `framework = espidf`), no Arduino.
-- The bridge task runs on **core 1** with a non-blocking `select()` loop. Ethernet, lwIP and the web server run on **core 0**.
-- 4 bytes of overhead per packet (`len u16 | port u16 | payload`), TCP_NODELAY, no memory allocation in the data path.
-- Split horizon and full mesh mean no loops. Own broadcasts and echoes (50 ms hash) are dropped.
-- If a peer is too slow, whole packets are dropped (4 KB buffer per peer). Nothing queues up and the framing stays intact.
-- Ping every second. A dead connection is detected after 4 s, followed by a reconnect with 0.25–4 s backoff.
-- `sdkconfig.defaults`:
-  - 48 lwIP sockets
-  - larger UDP/TCP queues and Ethernet DMA buffers
-  - lwIP in IRAM, `-O2`, 240 MHz, FreeRTOS at 1 kHz
-  - rollback on a failed update
-  - coredump to flash
-- Firmware update via the web UI with a progress display. New firmware is marked valid only after it has run with
-  an IP for 15 s. If it crashes before that, the bootloader automatically starts the previous firmware.
+**bumblebxx broadcast bridges that gap:** deploy one bridge node on each LAN. Each node receives UDP traffic on its configured ports, transports the datagrams through the routed VPN over TCP, and broadcasts them again on the same UDP port in the remote LAN. Devices and their discovery protocols do not need to be changed.
 
-## Build and flash
-The WT32-ETH01 has no USB port. You need a USB-TTL adapter (3.3 V) wired as follows:
-TX→RX0, RX→TX0, GND, 5 V. **Pull IO0 to GND for flashing**, then release it and press reset.
+> **In short:** receive a local UDP broadcast → carry it through the VPN over TCP → broadcast it on the same UDP port in the other LAN.
+
+![Diagram: forwarding UDP broadcasts across a Layer 3 WireGuard VPN](docs/images/architecture.svg)
+
+**Important:** This is not a Layer 2 tunnel. The bridge binds only the explicitly configured UDP ports. UDP packets received on those ports—including broadcasts and unicast packets addressed to the bridge IP—are sent as broadcasts in the destination LAN. ARP, DHCP, multicast, TCP, and other traffic are not transparently tunneled.
+
+## Quick start
+
+### Example setup
+
+Two separate LANs are connected by WireGuard. The routers route traffic between the LANs; the bridge nodes are reachable using their LAN IP addresses.
+
+| Setting | Site A | Site B |
+|---|---|---|
+| LAN | `192.168.10.0/24` | `192.168.20.0/24` |
+| Bridge IP | `192.168.10.50` | `192.168.20.50` |
+| UDP ports received locally | `4992` | `4992` |
+| Mesh TCP port | `5555` | `5555` |
+| All nodes | `192.168.10.50`, `192.168.20.50` | same list |
+| Shared key | your own secret value | same value |
+
+The IP addresses and keys are **examples**. Use reachable addresses for your network and replace the default shared key.
+
+### 1. Prepare the network
+
+- Connect one **WT32-ETH01** by Ethernet to each LAN.
+- Assign each node a static IP or DHCP reservation. The LAN subnets must be different.
+- Ensure that the bridge IP addresses are routable in both directions through WireGuard.
+- Allow TCP between the bridge nodes on the configured mesh port (default `5555`). The node with the numerically lower IP initiates the connection to the node with the higher IP.
+- Devices must send their UDP broadcasts on their local LAN. The bridge must listen on the UDP destination port.
+
+### 2. Start the firmware and open the web UI
+
+On first boot, the node gets an IP address through DHCP. Find it in your router's DHCP lease list or on the serial console, then open it in a browser:
+
+```text
+http://192.168.10.50/
 ```
+
+Use the actual address assigned in your network. The web UI runs on HTTP port `80`.
+
+### 3. Configure both nodes
+
+Open **Settings** and configure each node:
+
+1. Set a unique name and a static IP or DHCP reservation.
+2. Under **UDP ports this node listens on**, enter the local discovery ports; in this example, `4992`.
+3. Set **Mesh TCP port** to the same value on both nodes; in this example, `5555`.
+4. Under **All nodes**, enter the same complete list of bridge IP addresses, one per line. You may include the node's own IP.
+5. Set the same custom **Shared key** on every node.
+6. Set an **Admin password** for the web UI.
+
+Click **Save & restart**. The UDP port lists may differ between nodes. For discovery in both directions, each node whose LAN generates those broadcasts must listen on the relevant UDP port.
+
+![Settings page mockup with example values](docs/images/settings-mockup.svg)
+
+### 4. Verify the connection
+
+Open **Status** on either node. A healthy two-node mesh shows **connected** and `1/1 peers connected`. The status page refreshes automatically. Then test discovery with the device or service whose broadcasts you want to forward.
+
+![Status page mockup with example values](docs/images/status-mockup.svg)
+
+The illustrations are **UI mockups with example data**, not screenshots from a running device. Their UI labels match the current English-language web interface.
+
+## What gets forwarded?
+
+Each node opens a local receiver for every configured UDP port. A datagram received on one of those ports is sent to all connected mesh nodes. Each receiving node broadcasts the payload as `255.255.255.255:<original port>` on its own LAN.
+
+Example: FlexRadio/SmartSDR discovery.
+
+1. A device sends discovery on UDP port `4992` in the LAN at Site A.
+2. Bridge A receives it and transports it through WireGuard over the TCP mesh.
+3. Bridge B sends it as a local broadcast on UDP port `4992`.
+4. SmartSDR at Site B can discover the radio. Control, audio, and panadapter traffic then flows directly between the client and radio; it is not carried by the bridge.
+
+The bridge changes the UDP source address. Receivers see the bridge node's IP on their own LAN, not the original device's IP.
+
+### Limitations
+
+- Only datagrams on configured **UDP receive ports** are transported. A UDP unicast addressed to the bridge IP on one of these ports is also broadcast in the destination LAN; its unicast destination is not preserved.
+- There is no transparent forwarding of ARP, DHCP, IPv6, multicast, TCP, or UDP traffic on unconfigured ports.
+- The bridge does not change device or discovery configuration.
+- Maximum UDP payload: **1472 bytes**.
+- A slow peer may lose complete datagrams when its bounded send buffer is full.
+
+## Web UI
+
+The UI has three tabs:
+
+| Tab | Contents |
+|---|---|
+| **Status** | Mesh connection state, peer IP addresses, connection direction, RX/TX counters, drops, and UDP port statistics |
+| **Settings** | Hostname, DHCP or static network settings, UDP ports, mesh port, node list, and shared key |
+| **Update** | Running firmware information, `firmware.bin` upload, and device restart |
+
+The status page reports actionable errors where possible. **TCP port?** indicates a port mismatch or firewall issue. **key** means the shared keys do not match. **offline** points to a routing, VPN, or reachability problem.
+
+### Access control
+
+An admin password can be configured; the username is `admin`. If no password is set, the web UI does not require login. The password is sent using HTTP Basic Authentication: **the web UI does not provide HTTPS.** Restrict access to a trusted network and do not expose port 80 to the public internet.
+
+## Installation, build, and flashing
+
+### Requirements
+
+- PlatformIO Core and the ESP-IDF platform specified in `platformio.ini`
+- WT32-ETH01 (ESP32 with LAN8720 PHY), 4 MB flash
+- For initial flashing: USB-to-TTL adapter with 3.3 V UART logic
+
+### Build the firmware
+
+```sh
+pio run
+```
+
+### Initial flash
+
+The WT32-ETH01 has no USB port. Connect the adapter using **TX→RX0, RX→TX0, GND, and 5 V**. To enter flash mode, pull IO0 to GND, flash the board, then release IO0 and reset it.
+
+```sh
 pio run -t upload
 pio device monitor
 ```
-- The first build downloads ESP-IDF and takes a few minutes.
-- After changing `sdkconfig.defaults` or `partitions.csv`, run `pio run -t fullclean` once.
-- The partition table must be flashed **once via USB**. Later updates can be done in the web UI
-  (**Update** tab, file `.pio/build/wt32-eth01/firmware.bin`).
+
+The serial console runs at 115200 baud. Available commands:
+
+| Command | Action |
+|---|---|
+| `status` | Print mesh status as JSON |
+| `reboot` | Restart the device |
+| `reset` | Erase configuration and restart |
+
+After changing `sdkconfig.defaults` or `partitions.csv`, clean and rebuild once:
+
+```sh
+pio run -t fullclean
+pio run
+```
+
+The partition table must be flashed over USB during initial setup. After that, firmware can be uploaded from the **Update** tab. Upload `.pio/build/wt32-eth01/firmware.bin`—not `bootloader.bin` or `partitions.bin`.
 
 ## Tests
-```
+
+Host tests are run with the project script, not `pio test`:
+
+```sh
 bash test/run.sh
 ```
-- **Bridge tests** (`test/test_bridge.py`): the real `src/bridge.cpp` is built as a host program
-  (`test/host/`, POSIX sockets instead of lwIP). Python plays the other mesh nodes over `127.0.0.x`.
-  Covered: forwarding of 500 packets in order, initiator/acceptor roles, reassembly of frames split into single bytes,
-  broadcast on the original port, split horizon (no relaying, no echo), wrong key, unknown IP,
-  refused TCP port, ping and dead-peer detection.
-- **Web UI**: syntax check of the embedded JavaScript (needs `node`, skipped otherwise).
-- Requirements: Linux, `g++`, `python3`. macOS only routes `127.0.0.1` on loopback, so the tests need Linux
-  (or WSL / a container).
 
-### CI (GitHub Actions)
-`.github/workflows/ci.yml` runs on every push and pull request:
-- **host-tests**: `bash test/run.sh`
-- **firmware**: builds the firmware with ESP-IDF via PlatformIO, checks that it fits an app slot and attaches
-  `firmware.bin`, `bootloader.bin` and `partitions.bin` as a downloadable artifact.
+The script builds the actual bridge code as a host program and tests, among other things, ordered forwarding of 500 packets, connection negotiation, frame reassembly, split horizon, wrong keys, and peer timeouts. If Node.js is installed, it also checks the syntax of the embedded JavaScript blocks.
 
-## Partitions (4 MB)
-| Name | Size | Purpose |
-|---|---|---|
-| nvs | 20 KB | configuration |
-| otadata | 8 KB | which app slot is active |
-| app0 / app1 | 1.94 MB each | two slots for updates via the web UI |
-| coredump | 64 KB | crash analysis |
+Requirements: Linux or WSL, `g++`, Python 3, and optionally Node.js. The loopback tests use multiple `127.0.0.x` addresses.
 
-## Setup
-1. On first boot the node gets an IP via DHCP. The address is shown in the serial monitor and in the router.
-2. Open `http://<ip>/` in a browser and go to the **Settings** tab. Give every node a **static IP** or a DHCP reservation.
-3. Use the **same values on all nodes** for:
-   - the node list (all IPs, the own IP may be included)
-   - the TCP port (default 5555)
-   - the shared key
-4. Enter the UDP ports each node should listen on. The lists may differ per node.
+## Technical details
 
-The node with the lower IP always initiates the connection.
+### Mesh and packet flow
 
-**Mismatching TCP port:** You set the port on each node yourself. If it does not match, the UI shows it:
-- The initiating node (lower IP) reports "TCP port?", and the header shows the red pill "check TCP port".
-- The other node cannot detect the problem. It shows "Waiting for this node to connect".
-- A wrong key is shown as "key", an unreachable node as "offline".
+- Each node knows the IP addresses of all mesh nodes; maximum **16 nodes**.
+- The mesh is fully connected. Exactly one TCP connection is used per node pair.
+- The node with the numerically lower IP initiates the connection; the other node accepts it.
+- The default TCP port is `5555`; it must be the same on all nodes.
+- Packets received from a peer are sent only to the local LAN, never forwarded to other peers (**split horizon**). This prevents broadcast loops in the mesh.
+- The bridge suppresses its own broadcasts and short-lived echoes using a 50 ms hash cache.
 
-## FRITZ!Box / WireGuard
-- Connect the networks with a WireGuard LAN-to-LAN link. The subnets must differ,
-  e.g. 192.168.178.0/24 and 192.168.179.0/24.
-- Packets are routed without NAT, so every node sees the real IP of its peers.
+### TCP protocol
 
-## FlexRadio discovery (port 4992)
-If a node listens on 4992, all other nodes broadcast the discovery on 4992 in their networks. SmartSDR clients there
-then see the radios and connect **directly over WireGuard** to the radio. The bridge only carries the discovery,
-not the audio and panadapter streams.
+| Message | Format |
+|---|---|
+| Handshake | `BRG1` + 32-bit FNV-1a hash of the shared key |
+| UDP frame | Payload length (16-bit, big endian) + UDP port (16-bit, big endian) + payload |
+| Ping | UDP frame with length `0` and port `0` |
 
-## Serial commands (115200 baud)
-`status` · `reboot` · `reset` (factory reset, e.g. after entering a wrong static IP)
+Each UDP frame has four bytes of overhead. `TCP_NODELAY` is enabled. The receive buffer can hold one maximum-size UDP datagram; the send buffer is bounded per peer. Under load, complete packets are dropped rather than partially sent.
 
-## Limits
-- At most 16 nodes and 16 listened UDP ports per node. Sending works on any number of ports.
-- At most 1472 bytes of payload per packet.
-- Receivers see the bridge's IP as the sender, not the IP of the original device.
+### Resources and reliability
+
+- Up to **16 UDP ports** per node can receive local broadcasts.
+- A packet received from a peer is broadcast locally on its original port, even if the receiving node is not listening on that port.
+- Ping interval: 1 second; a connection is considered lost after 4 seconds without received bytes.
+- Reconnect backoff: 250 ms to 4 seconds.
+- The bridge task runs on ESP32 core 1; Ethernet, lwIP, and the web server run on core 0.
+- Configuration is stored in NVS flash. The web UI and static logo are part of the firmware.
+
+### Firmware updates and partitions
+
+If a new OTA image fails to start, the bootloader can roll back to the previous firmware. A new image is marked valid only after the device has run with an IP address for at least 15 seconds.
+
+| Partition | Size | Purpose |
+|---|---:|---|
+| `nvs` | 20 KiB | Configuration |
+| `otadata` | 8 KiB | OTA slot selection |
+| `app0` | 1.94 MiB | Firmware slot 0 |
+| `app1` | 1.94 MiB | Firmware slot 1 |
+| `coredump` | 64 KiB | Crash dump |
+
+The web UI is included in the firmware; SPIFFS/LittleFS is not used.
+
+## Security notes
+
+- Change the default shared key `change-me` before using the mesh in production.
+- The handshake uses a **32-bit FNV-1a hash**. This is not modern cryptographic authentication and does not encrypt mesh traffic.
+- The web UI uses HTTP without TLS; a password does not prevent eavesdropping on an untrusted network.
+- Run the mesh TCP port and web UI only over trusted, routed networks—for example, inside a secured WireGuard VPN.
+- Limit firewall rules to the required bridge nodes and ports.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| No peers / **offline** | Node IP list, WireGuard tunnel, routes, and firewall between bridge IP addresses |
+| **TCP port?** on the initiating node | Same TCP port on both nodes; allow TCP from the node with the lower IP |
+| **waiting** on the accepting node | The node with the lower IP must be able to initiate; check its firewall and mesh port |
+| **key** | Shared keys must match exactly on all nodes |
+| Peer connected, discovery missing | Add the UDP port on the node receiving the local broadcast; check the device's source and destination port |
+| Web UI unreachable | Check DHCP lease/IP, HTTP port 80, and local Ethernet |
+| Connection remains down after a network change | Check routes between LAN subnets and the static IP/DHCP reservation |
+
+## CI
+
+GitHub Actions runs host tests and builds the firmware on every push and pull request. The firmware job also checks that the image fits in an OTA slot and publishes build artifacts.

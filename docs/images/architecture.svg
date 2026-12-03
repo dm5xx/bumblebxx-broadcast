@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="470" viewBox="0 0 1160 470" role="img" aria-labelledby="title desc">
+  <title id="title">UDP broadcast across a Layer 3 VPN</title>
+  <desc id="desc">A bridge receives local UDP broadcasts, transports them over TCP through WireGuard, and rebroadcasts them on the remote LAN.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#20262e"/><stop offset="1" stop-color="#15191e"/></linearGradient>
+    <marker id="arrow-lime" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#8be022"/></marker>
+    <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#f5a01e"/></marker>
+    <marker id="arrow-orange-start" markerWidth="10" markerHeight="10" refX="2" refY="5" orient="auto"><path d="M10 0L0 5 10 10Z" fill="#f5a01e"/></marker>
+  </defs>
+  <rect width="1160" height="470" rx="22" fill="url(#bg)"/>
+  <text x="34" y="46" fill="#fff" font-family="Arial,sans-serif" font-size="21" font-weight="700">From local broadcast to remote discovery</text>
+  <text x="34" y="73" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="14">Example: UDP 4992 · example IP addresses · schematic</text>
+
+  <rect x="28" y="105" width="340" height="265" rx="16" fill="#20262e" stroke="#3a414b" stroke-width="2"/>
+  <text x="50" y="139" fill="#8be022" font-family="Arial,sans-serif" font-size="16" font-weight="700">SITE A · LAN 192.168.10.0/24</text>
+  <rect x="50" y="172" width="128" height="88" rx="12" fill="#252a31" stroke="#4682b4" stroke-width="2"/>
+  <text x="114" y="207" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="15" font-weight="700">Device</text>
+  <text x="114" y="231" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">UDP 4992</text>
+  <rect x="216" y="172" width="130" height="88" rx="12" fill="#252a31" stroke="#8be022" stroke-width="2"/>
+  <text x="281" y="204" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="14" font-weight="700">WT32-ETH01</text>
+  <text x="281" y="228" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13">192.168.10.50</text>
+  <path d="M180 216H210" stroke="#8be022" stroke-width="3" marker-end="url(#arrow-lime)"/>
+  <text x="200" y="286" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="12">local broadcast</text>
+  <rect x="50" y="310" width="296" height="38" rx="8" fill="#1b2026"/>
+  <text x="198" y="334" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">255.255.255.255:4992</text>
+
+  <rect x="397" y="105" width="366" height="265" rx="16" fill="#20262e" stroke="#4682b4" stroke-width="2"/>
+  <text x="580" y="139" text-anchor="middle" fill="#8fb6da" font-family="Arial,sans-serif" font-size="16" font-weight="700">ROUTED LAYER 3 VPN</text>
+  <rect x="431" y="174" width="298" height="95" rx="18" fill="#1b2026" stroke="#3a414b" stroke-width="2"/>
+  <text x="580" y="209" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="18" font-weight="700">WireGuard</text>
+  <text x="580" y="237" text-anchor="middle" fill="#f5a01e" font-family="Arial,sans-serif" font-size="15" font-weight="700">TCP 5555 · mesh connection</text>
+  <path d="M349 217H426" stroke="#f5a01e" stroke-width="4" marker-end="url(#arrow-orange)"/>
+  <path d="M734 217H811" stroke="#f5a01e" stroke-width="4" marker-end="url(#arrow-orange)"/>
+  <text x="580" y="308" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">The UDP broadcast stays on its LAN.</text>
+  <text x="580" y="332" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">Only the UDP datagram travels inside a TCP frame.</text>
+
+  <rect x="792" y="105" width="340" height="265" rx="16" fill="#20262e" stroke="#3a414b" stroke-width="2"/>
+  <text x="814" y="139" fill="#8be022" font-family="Arial,sans-serif" font-size="16" font-weight="700">SITE B · LAN 192.168.20.0/24</text>
+  <rect x="814" y="172" width="130" height="88" rx="12" fill="#252a31" stroke="#8be022" stroke-width="2"/>
+  <text x="879" y="204" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="14" font-weight="700">WT32-ETH01</text>
+  <text x="879" y="228" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13">192.168.20.50</text>
+  <rect x="982" y="172" width="128" height="88" rx="12" fill="#252a31" stroke="#4682b4" stroke-width="2"/>
+  <text x="1046" y="207" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="15" font-weight="700">Device</text>
+  <text x="1046" y="231" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">UDP 4992</text>
+  <path d="M948 216H976" stroke="#8be022" stroke-width="3" marker-end="url(#arrow-lime)"/>
+  <text x="961" y="286" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="12">rebroadcast locally</text>
+  <rect x="814" y="310" width="296" height="38" rx="8" fill="#1b2026"/>
+  <text x="962" y="334" text-anchor="middle" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">255.255.255.255:4992</text>
+
+  <rect x="28" y="397" width="1104" height="45" rx="10" fill="#252a31"/>
+  <text x="580" y="425" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="14">
+    The reverse direction works the same way · The UDP source in each destination LAN is the bridge IP
+  </text>
+</svg>

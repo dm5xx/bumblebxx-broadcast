@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720" role="img" aria-labelledby="title desc">
+  <title id="title">Status web UI mockup for bumblebxx broadcast</title>
+  <desc id="desc">Example data shows a connected peer, a UDP port, and mesh statistics.</desc>
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#1f242b"/><stop offset="1" stop-color="#15191e"/></linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000" flood-opacity=".28"/></filter>
+  </defs>
+  <rect width="1120" height="720" rx="20" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1120" height="92" rx="20" fill="#1b2026"/>
+  <rect x="0" y="88" width="1120" height="4" fill="#8be022"/>
+  <text x="30" y="47" fill="#8be022" font-family="Arial,sans-serif" font-size="31" font-weight="800">bumblebxx</text>
+  <text x="32" y="70" fill="#8be022" font-family="Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="3">BROADCAST</text>
+  <rect x="245" y="19" width="105" height="54" rx="9" fill="#4a5059" stroke="#f5a01e" stroke-width="3"/>
+  <text x="297" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Status</text>
+  <text x="396" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Settings</text>
+  <text x="495" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Update</text>
+  <rect x="812" y="30" width="165" height="34" rx="17" fill="#1b2026" stroke="#8be022" stroke-width="2"/>
+  <text x="894" y="52" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="14" font-weight="700">1/1 peers connected</text>
+  <rect x="989" y="30" width="75" height="34" rx="17" fill="#1b2026" stroke="#8be022" stroke-width="2"/>
+  <text x="1026" y="52" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="14" font-weight="700">live</text>
+
+  <rect x="30" y="108" width="1060" height="185" rx="12" fill="#252a31" stroke="#3a414b" filter="url(#shadow)"/>
+  <text x="54" y="143" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="800">Mesh</text>
+  <rect x="117" y="121" width="99" height="30" rx="15" fill="#252a31" stroke="#8be022" stroke-width="2"/>
+  <text x="166" y="141" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="13" font-weight="700">connected</text>
+  <text x="231" y="141" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">site-a · 192.168.10.50 · TCP 5555 · Uptime 2h 14m</text>
+  <text x="55" y="222" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="800">1<tspan fill="#9aa7b4" font-size="20"> / 1 peers</tspan></text>
+  <rect x="56" y="246" width="65" height="31" rx="6" fill="#252a31" stroke="#8be022" stroke-width="2"/>
+  <text x="88" y="267" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="16" font-weight="800">4992</text>
+  <rect x="130" y="246" width="58" height="31" rx="6" fill="#252a31" stroke="#f5a01e" stroke-width="2"/>
+  <text x="159" y="267" text-anchor="middle" fill="#f5a01e" font-family="Arial,sans-serif" font-size="15" font-weight="800">UDP</text>
+
+  <rect x="30" y="309" width="510" height="196" rx="12" fill="#252a31" stroke="#3a414b"/>
+  <text x="54" y="344" fill="#fff" font-family="Arial,sans-serif" font-size="21" font-weight="800">192.168.20.50</text>
+  <rect x="289" y="322" width="100" height="30" rx="15" fill="#252a31" stroke="#8be022" stroke-width="2"/>
+  <text x="339" y="342" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="13" font-weight="700">connected</text>
+  <text x="55" y="389" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="14">Direction</text><text x="190" y="389" fill="#fff" font-family="Arial,sans-serif" font-size="14">outgoing</text>
+  <text x="55" y="417" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="14">RX</text><text x="190" y="417" fill="#fff" font-family="Arial,sans-serif" font-size="14">128</text>
+  <text x="55" y="445" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="14">TX</text><text x="190" y="445" fill="#fff" font-family="Arial,sans-serif" font-size="14">96</text>
+  <text x="55" y="473" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="14">Drops</text><text x="190" y="473" fill="#fff" font-family="Arial,sans-serif" font-size="14">0</text>
+  <text x="55" y="493" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="12">RX/TX count mesh frames, not individual bytes.</text>
+
+  <rect x="558" y="309" width="532" height="196" rx="12" fill="#252a31" stroke="#3a414b"/>
+  <text x="582" y="344" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="800">UDP ports</text>
+  <text x="582" y="381" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="12" font-weight="700">PORT</text>
+  <text x="674" y="381" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="12" font-weight="700">LISTENED</text>
+  <text x="794" y="381" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="12" font-weight="700">RECEIVED</text>
+  <text x="926" y="381" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="12" font-weight="700">SENT</text>
+  <path d="M580 392H1065" stroke="#3a414b"/>
+  <text x="582" y="423" fill="#fff" font-family="Arial,sans-serif" font-size="14">4992</text>
+  <text x="674" y="423" fill="#fff" font-family="Arial,sans-serif" font-size="14">yes</text>
+  <text x="794" y="423" fill="#fff" font-family="Arial,sans-serif" font-size="14">7</text>
+  <text x="926" y="423" fill="#fff" font-family="Arial,sans-serif" font-size="14">4</text>
+  <text x="582" y="467" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="13">Heap 182340 B · own dropped 0 · echoes 1 · rejected 0</text>
+
+  <rect x="30" y="526" width="1060" height="145" rx="12" fill="#252a31" stroke="#3a414b"/>
+  <text x="54" y="561" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="800">Mesh health at a glance</text>
+  <text x="54" y="596" fill="#9aa7b4" font-family="Arial,sans-serif" font-size="15">Peer states, packet counters, and port errors help diagnose VPN, firewall, and configuration issues.</text>
+  <text x="54" y="632" fill="#8be022" font-family="Arial,sans-serif" font-size="14" font-weight="700">MOCKUP · illustrative sample data, no live device</text>
+</svg>

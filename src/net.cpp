@@ -76,9 +76,13 @@ void begin() {
     esp_netif_set_hostname(netif, cfg::c.name);
 
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
-    eth_esp32_emac_config_t emac = ETH_ESP32_EMAC_DEFAULT_CONFIG();   // MDC 23, MDIO 18
+    eth_esp32_emac_config_t emac{};
+    emac.smi_gpio.mdc_num = 23;
+    emac.smi_gpio.mdio_num = 18;
+    emac.interface = EMAC_DATA_INTERFACE_RMII;
     emac.clock_config.rmii.clock_mode = EMAC_CLK_EXT_IN;
-    emac.clock_config.rmii.clock_gpio = EMAC_CLK_IN_GPIO;            // GPIO0
+    emac.clock_config.rmii.clock_gpio = EMAC_CLK_IN_GPIO;
+    emac.dma_burst_len = ETH_DMA_BURST_LEN_32;
     esp_eth_mac_t* mac = esp_eth_mac_new_esp32(&emac, &mac_config);
 
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
