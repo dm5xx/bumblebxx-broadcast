@@ -33,7 +33,7 @@ The IP addresses and keys are **examples**. Use reachable addresses for your net
 
 ### 1. Prepare the network
 
-- Connect one **WT32-ETH01** by Ethernet to each LAN.
+- Connect one **WT32-ETH01** by Ethernet to each LAN. Instead of a WT32-ETH01, a site can also use a PC node: the desktop app on Windows/Debian or the console server (see [PC versions](#pc-versions)); WT32 and PC nodes can be mixed.
 - Assign each node a static IP or DHCP reservation. The LAN subnets must be different.
 - Ensure that the bridge IP addresses are routable in both directions through WireGuard.
 - Allow TCP between the bridge nodes on the configured mesh port (default `5555`). The node with the numerically lower IP initiates the connection to the node with the higher IP.
@@ -147,7 +147,7 @@ pio run -t fullclean
 pio run
 ```
 
-The partition table must be flashed over USB during initial setup. After that, firmware can be uploaded from the **Update** tab. Upload `.pio/build/wt32-eth01/firmware.bin`—not `bootloader.bin` or `partitions.bin`.
+The partition table must be flashed over USB during initial setup. After that, firmware can be uploaded from the **Update** tab. Upload `.pio/build/wt32-eth01/firmware.bin` (or the copy `dist/firmware.bin` made by `batch.sh`)—not `bootloader.bin` or `partitions.bin`.
 
 ## PC versions
 
@@ -159,6 +159,10 @@ Besides the WT32-ETH01 firmware there are two PC versions. Both use the same TCP
 | Desktop app | Debian amd64 | `bumblebxx-broadcast_<version>_amd64.deb` |
 | Server (console) | Debian/Linux, any OS with Python 3.10+ | `bumblebxx_server.py` (single file, standard library only) |
 
+The latest builds are in [`dist/`](dist/) of this repository; to build them yourself, see [Build all versions](#build-all-versions).
+
+On every PC node, the operating system's firewall must allow inbound TCP on the mesh port (from the other bridge nodes) and inbound UDP on the configured UDP ports. On Windows, allow the app when the firewall prompts on first start. On Linux, UDP or TCP ports below 1024 can only be opened as root.
+
 ### Desktop app (Windows, Debian)
 
 The desktop app (Qt/PySide6) looks like the web UI of the WT32-ETH01: the same **Status**, **Settings**, and **Update** tabs, cards, and status pills. Changes for a PC:
@@ -167,16 +171,23 @@ The desktop app (Qt/PySide6) looks like the web UI of the WT32-ETH01: the same *
 - There is no admin password, because there is no web server.
 - **Update** shows the version and configuration file. To update, install the new `.exe` or `.deb`; settings are kept. **Restart** restarts the bridge.
 
-The app starts the bridge automatically if a configuration exists and stops it when the window closes. Configuration: `%APPDATA%\bumblebxx\config.json` (Windows), `~/.config/bumblebxx/config.json` (Linux).
+The app starts the bridge automatically if a configuration exists and stops it when the window closes. On first start without a configuration it opens **Settings**. Configuration: `%APPDATA%\bumblebxx\config.json` (Windows), `~/.config/bumblebxx/config.json` (Linux).
+
+**Windows:** run `bumblebxx-broadcast.exe`; no installation is needed. The file is unsigned, so SmartScreen may ask for confirmation. Being a single-file build, it takes a few seconds to start.
+
+**Debian (amd64, desktop with X11/XWayland):** install, start from the application menu or the terminal, remove with `apt remove`:
 
 ```sh
 sudo apt install ./bumblebxx-broadcast_<version>_amd64.deb
 bumblebxx-broadcast
+sudo apt remove bumblebxx-broadcast
 ```
+
+The package installs the app to `/opt/bumblebxx-broadcast/`, the command `/usr/bin/bumblebxx-broadcast`, a menu entry, and an icon. Qt itself is included; `apt` installs the required system libraries (X11/xcb, OpenGL, fontconfig). The package does not include a system service; for headless operation use the server.
 
 ### Debian server (single file)
 
-`bumblebxx_server.py` runs standalone and is controlled entirely from the console:
+`bumblebxx_server.py` runs standalone and is controlled entirely from the console. It needs only Python 3.10+ (on Debian 12: the preinstalled `python3`), no further packages:
 
 ```sh
 python3 bumblebxx_server.py
@@ -194,6 +205,8 @@ sudo systemctl enable --now bumblebxx
 journalctl -u bumblebxx -f
 ```
 
+The service runs as root and reads `/etc/bumblebxx/config.json`. Stop the service (`sudo systemctl stop bumblebxx`) before you use the menu with the same configuration, because both would open the same ports; after changes, start it again with `sudo systemctl restart bumblebxx`.
+
 | Option | Effect |
 |---|---|
 | *(none)* | Interactive console menu |
@@ -202,6 +215,19 @@ journalctl -u bumblebxx -f
 | `--check-config` | Validate the configuration |
 | `--write-example-config` | Write an example configuration |
 | `--systemd-unit` | Print a systemd unit for this file |
+
+## Project structure
+
+| Path | Contents |
+|---|---|
+| `src/` | WT32-ETH01 firmware (ESP-IDF), including the embedded web UI (`web.cpp`) and logo (`logo.h`) |
+| `server/bumblebxx_server.py` | Python node: protocol, configuration, bridge, console menu, service mode |
+| `desktop/` | Qt desktop app (`bumblebxx_desktop.py`, logo drawing `logo.py`, icon generator, `requirements.txt`, Debian packaging) |
+| `test/` | Host tests: C++ bridge (`host/`, `test_bridge.py`), Python server and interop (`python/`), runner `run.sh` |
+| `docs/images/` | Logos, diagram, UI mockups |
+| `dist/` | Latest build results |
+| `batch.sh` | Builds and tests everything |
+| `platformio.ini`, `sdkconfig.defaults`, `partitions.csv`, `CMakeLists.txt` | Firmware build configuration |
 
 ## Build all versions
 
@@ -219,6 +245,23 @@ journalctl -u bumblebxx -f
 | `server` | `dist/bumblebxx_server.py` (compile check + unit tests) | Windows or Linux |
 | `exe` | `dist/bumblebxx-broadcast.exe` (PyInstaller, one file) | Windows only |
 | `deb` | `dist/bumblebxx-broadcast_<version>_amd64.deb` | Linux / WSL |
+
+### Requirements
+
+| Host | Needed |
+|---|---|
+| Windows | Git for Windows (Git Bash), Python 3.10+, PlatformIO Core (`pio`), WSL with a Debian distribution |
+| Debian/WSL | the packages from the `apt install` line below |
+
+Python packages (PySide6, PyInstaller) are installed by `batch.sh` itself; the ESP-IDF toolchain is downloaded by PlatformIO on the first firmware build.
+
+### Restore and build from scratch
+
+```sh
+git clone https://github.com/dm5xx/bumblebxx-broadcast.git
+cd bumblebxx-broadcast
+./batch.sh
+```
 
 On Windows, start `batch.sh` in Git Bash. `test` and `deb` then run automatically in WSL (`WSL_DISTRO`, default `Debian`). PySide6 and PyInstaller are installed in separate virtual environments (`build/venv-win`, in WSL `~/.cache/bumblebxx-build`). The version comes from `__version__` in `server/bumblebxx_server.py`.
 
@@ -285,6 +328,7 @@ The web UI is included in the firmware; SPIFFS/LittleFS is not used.
 ## Security notes
 
 - Change the default shared key `change-me` before using the mesh in production.
+- On PC nodes the shared key is stored in plain text in `config.json`; on Linux the file is readable only by its owner (mode `0600`).
 - The handshake uses a **32-bit FNV-1a hash**. This is not modern cryptographic authentication and does not encrypt mesh traffic.
 - The web UI uses HTTP without TLS; a password does not prevent eavesdropping on an untrusted network.
 - Run the mesh TCP port and web UI only over trusted, routed networks—for example, inside a secured WireGuard VPN.
@@ -299,5 +343,7 @@ The web UI is included in the firmware; SPIFFS/LittleFS is not used.
 | **waiting** on the accepting node | The node with the lower IP must be able to initiate; check its firewall and mesh port |
 | **key** | Shared keys must match exactly on all nodes |
 | Peer connected, discovery missing | Add the UDP port on the node receiving the local broadcast; check the device's source and destination port |
+| PC node: no peers or no broadcasts | Firewall of the PC: allow inbound TCP on the mesh port and UDP on the configured ports |
+| PC node: bridge **stopped** with an error | Port already in use (another bridge instance, e.g. the systemd service), or a port below 1024 without root |
 | Web UI unreachable | Check DHCP lease/IP, HTTP port 80, and local Ethernet |
 | Connection remains down after a network change | Check routes between LAN subnets and the static IP/DHCP reservation |
