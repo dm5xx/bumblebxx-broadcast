@@ -1,20 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1090" viewBox="0 0 1120 1090" role="img" aria-labelledby="title desc">
-  <title id="title">Settings web UI mockup for bumblebxx broadcast</title>
-  <desc id="desc">Example configuration with a static IP, UDP port 4992, TCP port 5555, two nodes, and a hidden key.</desc>
+  <title id="title">Bumblebxx Broadcast settings interface mockup</title>
+  <desc id="desc">Illustrative device settings screen with example network and broadcast bridge configuration.</desc>
   <defs>
     <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#1f242b"/><stop offset="1" stop-color="#15191e"/></linearGradient>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000" flood-opacity=".25"/></filter>
   </defs>
   <rect width="1120" height="1090" rx="20" fill="url(#bg)"/>
-  <rect x="0" y="0" width="1120" height="92" rx="20" fill="#1b2026"/>
-  <rect x="0" y="88" width="1120" height="4" fill="#8be022"/>
-  <text x="30" y="47" fill="#8be022" font-family="Arial,sans-serif" font-size="31" font-weight="800">bumblebxx</text>
-  <text x="32" y="70" fill="#8be022" font-family="Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="3">BROADCAST</text>
-  <text x="297" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Status</text>
-  <rect x="345" y="19" width="118" height="54" rx="9" fill="#4a5059" stroke="#f5a01e" stroke-width="3"/>
-  <text x="404" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Settings</text>
-  <text x="508" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Update</text>
-  <rect x="916" y="30" width="165" height="34" rx="17" fill="#1b2026" stroke="#8be022" stroke-width="2"/>
+  <rect width="1120" height="92" rx="20" fill="#000"/>
+  <rect y="88" width="1120" height="4" fill="#8be022"/>
+  <svg x="14" y="10" width="280" height="70" viewBox="0 0 400 100">
+    <rect width="400" height="100" fill="#000"/>
+    <g fill="none" stroke="#32cd32" stroke-width="3">
+      <ellipse cx="32" cy="35" rx="13" ry="8" transform="rotate(-20 32 35)"/>
+      <ellipse cx="48" cy="33" rx="11" ry="7" transform="rotate(20 48 33)"/>
+      <path d="M72 50 80 30" stroke-linecap="round"/>
+      <path d="M87 22a11 11 0 0 1 0 16M93 16a19 19 0 0 1 0 28" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <circle cx="80" cy="30" r="3.5" fill="#32cd32"/>
+    <path d="M16 52 4 58l12 6z" fill="#32cd32"/>
+    <rect x="14" y="44" width="48" height="28" rx="14" fill="#32cd32"/>
+    <circle cx="71" cy="58" r="9" fill="#32cd32"/>
+    <path d="M28 44h6v28h-6zm13 0h6v28h-6z" fill="#000"/>
+    <text x="112" y="60" font-family="Segoe UI,Arial,sans-serif" font-weight="700" font-size="42" fill="#32cd32" textLength="232" lengthAdjust="spacingAndGlyphs">bumbleb<tspan fill="none" stroke="#32cd32" stroke-width="1.5" stroke-linejoin="round">xx</tspan></text>
+    <path d="M114 80h57" stroke="#32cd32" stroke-width="2"/>
+    <text x="350" y="86" text-anchor="end" font-family="Arial,sans-serif" font-weight="700" font-size="16" letter-spacing="6" fill="#32cd32">BROADCAST</text>
+  </svg>
+  <text x="346" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Status</text>
+  <rect x="393" y="19" width="118" height="54" rx="9" fill="#4a5059" stroke="#f5a01e" stroke-width="3"/>
+  <text x="452" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Settings</text>
+  <text x="556" y="52" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Update</text>
+  <rect x="916" y="30" width="165" height="34" rx="17" fill="#000" stroke="#8be022" stroke-width="2"/>
   <text x="998" y="52" text-anchor="middle" fill="#8be022" font-family="Arial,sans-serif" font-size="14" font-weight="700">1/1 peers connected</text>
 
   <rect x="30" y="110" width="1060" height="305" rx="12" fill="#252a31" stroke="#3a414b" filter="url(#shadow)"/>

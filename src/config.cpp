@@ -12,7 +12,7 @@ static const char* NS = "bridge";
 void defaults(Config& t) {
     memset(&t, 0, sizeof t);
     t.version = VERSION;
-    strncpy(t.name, "bumblebee-bc", sizeof t.name - 1);
+    strncpy(t.name, "bumblebxx-bc", sizeof t.name - 1);
     t.dhcp    = 1;
     t.ip      = mkIp(192, 168, 178, 250);
     t.gw      = mkIp(192, 168, 178, 1);

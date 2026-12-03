@@ -1,4 +1,4 @@
-// bumblebee broadcast – UDP broadcast mesh for WT32-ETH01 (pure ESP-IDF)
+// bumblebxx broadcast – UDP broadcast mesh for WT32-ETH01 (pure ESP-IDF)
 //
 // Core 0: Ethernet, lwIP, web server   ·   Core 1: bridge task (select loop)
 
@@ -40,7 +40,7 @@ extern "C" void app_main() {
     ESP_ERROR_CHECK(e);
 
     cfg::load();
-    LOGI(TAG, "bumblebee broadcast '%s', TCP %u, %u UDP ports, %u nodes", cfg::c.name, cfg::c.tcpPort,
+    LOGI(TAG, "bumblebxx broadcast '%s', TCP %u, %u UDP ports, %u nodes", cfg::c.name, cfg::c.tcpPort,
          cfg::c.nPorts, cfg::c.nNodes);
 
     ESP_ERROR_CHECK(esp_netif_init());

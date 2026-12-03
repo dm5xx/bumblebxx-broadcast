@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs all host tests: bridge tests (Linux) and a syntax check of the web UI JavaScript.
+# Runs C++ and Python bridge tests plus a syntax check of the web UI JavaScript.
 # Requirements: g++ (C++17), python3, optional: node
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,6 +15,10 @@ g++ -std=gnu++17 -O2 -Wall -Wextra -Werror -Wno-unused-parameter \
 
 echo "== bridge tests"
 python3 test/test_bridge.py "$BUILD/bridge_test"
+
+echo "== Python bridge tests"
+PYTHONPATH=python BUMBLEBXX_HOST_TEST_BIN="$BUILD/bridge_test" \
+    python3 -m unittest discover -s python/tests -p "test_*.py" -v
 
 if command -v node >/dev/null; then
     echo "== web UI JavaScript syntax"

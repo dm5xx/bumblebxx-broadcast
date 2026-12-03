@@ -22,12 +22,12 @@ namespace {
 const char* TAG = "web";
 
 const char HEAD[] = R"HTML(<!doctype html><html lang=en><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>bumblebee broadcast</title>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>bumblebxx broadcast</title>
 <link rel=icon href=/logo.svg type="image/svg+xml"><style>
 :root{--lime:#8be022;--orange:#f5a01e;--red:#e5322d;--steel:#4682b4;--txt:#fff;--mut:#9aa7b4;--card:#252a31;--line:#3a414b}
 *{box-sizing:border-box}body{margin:0;font-family:Nunito,system-ui,sans-serif;color:var(--txt);min-height:100vh;
 background:linear-gradient(160deg,#1f242b,#15191e 70%)}
-header{display:flex;align-items:center;flex-wrap:wrap;gap:6px 22px;padding:12px 22px;border-bottom:3px solid var(--lime);background:#1b2026}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:6px 22px;padding:12px 22px;border-bottom:3px solid var(--lime);background:#000}
 .logo{height:52px;width:auto}nav{display:flex;gap:6px}
 .tab{background:none;border:0;color:var(--txt);font:inherit;font-weight:700;font-size:1.05em;padding:8px 16px;border-radius:8px;cursor:pointer;border-bottom:3px solid transparent}
 .tab.on{background:#4a5059;border-bottom-color:var(--orange)}
@@ -60,8 +60,8 @@ function tab(t){for(const b of document.querySelectorAll('.tab'))b.classList.tog
 for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!=t;location.hash=t}
 for(const b of document.querySelectorAll('.tab'))b.onclick=()=>tab(b.dataset.t);tab((location.hash||'#st').slice(1));
 const cls={up:'',connecting:'o',hello:'o',down:'r'},lbl={up:'connected',connecting:'connecting',hello:'handshake',down:'down'};
-const why=(p,t)=>({refused:['TCP port?',`Port ${t} refused. Is bumblebee broadcast running there with TCP port ${t}?`],
-hello:['TCP port?',`No bumblebee broadcast answering on port ${t}. Check the TCP port.`],
+const why=(p,t)=>({refused:['TCP port?',`Port ${t} refused. Is bumblebxx broadcast running there with TCP port ${t}?`],
+hello:['TCP port?',`No bumblebxx broadcast answering on port ${t}. Check the TCP port.`],
 key:['key','Shared key does not match.'],
 unreach:['offline','Unreachable (check WireGuard/routing).'],timeout:['offline','No response (node off or unreachable).'],
 dead:['lost','Connection lost, reconnecting.'],io:['closed','Connection closed, reconnecting.'],proto:['error','Invalid data received.']}[p.err]
@@ -166,7 +166,7 @@ bool auth(httpd_req_t* r) {
             return true;
     }
     httpd_resp_set_status(r, "401 Unauthorized");
-    httpd_resp_set_hdr(r, "WWW-Authenticate", "Basic realm=\"bumblebee broadcast\"");
+    httpd_resp_set_hdr(r, "WWW-Authenticate", "Basic realm=\"bumblebxx broadcast\"");
     httpd_resp_sendstr(r, "Login required");
     return false;
 }
@@ -366,7 +366,7 @@ esp_err_t statusGet(httpd_req_t* r) {
 esp_err_t logoGet(httpd_req_t* r) {
     httpd_resp_set_type(r, "image/svg+xml");
     httpd_resp_set_hdr(r, "Cache-Control", "max-age=86400");
-    return httpd_resp_send(r, LOGO_ICON_SVG, HTTPD_RESP_USE_STRLEN);
+    return httpd_resp_send(r, LOGO_FULL_SVG, HTTPD_RESP_USE_STRLEN);
 }
 
 esp_err_t rebootPost(httpd_req_t* r) {

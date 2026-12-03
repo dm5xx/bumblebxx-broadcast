@@ -259,6 +259,16 @@ void startConnect(Peer& p, uint32_t now) {
     a.sin_family = AF_INET;
     a.sin_port = htons(cfg::c.tcpPort);
     a.sin_addr.s_addr = p.ip;
+#ifdef BRIDGE_HOST_TEST
+    sockaddr_in local{};
+    local.sin_family = AF_INET;
+    local.sin_addr.s_addr = myIp;
+    if (::bind(fd, (sockaddr*)&local, sizeof local) < 0) {
+        ::close(fd);
+        p.nextTry = now + 1000;
+        return;
+    }
+#endif
     p.fd = fd;
     p.tState = now;
     int r = ::connect(fd, (sockaddr*)&a, sizeof a);
@@ -428,7 +438,11 @@ void setup(uint32_t ip) {
         sockaddr_in a{};
         a.sin_family = AF_INET;
         a.sin_port = htons(c.tcpPort);
+#ifdef BRIDGE_HOST_TEST
+        a.sin_addr.s_addr = ip;
+#else
         a.sin_addr.s_addr = htonl(INADDR_ANY);
+#endif
         if (::bind(listenFd, (sockaddr*)&a, sizeof a) < 0 || ::listen(listenFd, 4) < 0) {
             LOGI(TAG, "TCP %u listen failed", c.tcpPort);
             ::close(listenFd);

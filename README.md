@@ -1,5 +1,7 @@
 # bumblebxx broadcast
 
+![Bumblebxx Broadcast logo](docs/images/bumblebxx_broadcast.svg)
+
 ### Forward UDP broadcasts across routed networks and Layer 3 VPNs
 
 A device sends UDP to `255.255.255.255`—for example, to discover a radio, controller, or other service on its local network. A Layer 3 router normally does not forward this limited broadcast to other networks. A WireGuard tunnel does not turn two LANs into one broadcast domain either.
@@ -147,6 +149,52 @@ pio run
 
 The partition table must be flashed over USB during initial setup. After that, firmware can be uploaded from the **Update** tab. Upload `.pio/build/wt32-eth01/firmware.bin`—not `bootloader.bin` or `partitions.bin`.
 
+## Python bridge node
+
+The Python implementation is a complete bridge node. Run it on a Debian server as a foreground process or systemd service, or use its native desktop GUI on Windows, Debian, or macOS. It can connect to existing WT32 nodes; all nodes must use the same TCP port, node list, and shared key.
+
+The GUI provides **Settings** and **Status** tabs, start/stop controls, peer connection state, and packet counters. With **Local IPv4 override** blank, the node selects the source address for each peer route automatically. An override is used for all peers and binds the TCP listener to that address; leave it blank on multi-interface hosts unless one source address is intentionally required.
+
+### Debian server
+
+Download the `amd64` `.deb` from a GitHub Actions run or release, then install and configure it:
+
+```sh
+sudo apt install ./bumblebxx-broadcast_<version>_amd64.deb
+sudoedit /etc/bumblebxx/config.json
+sudo systemctl enable --now bumblebxx-broadcast
+sudo systemctl status bumblebxx-broadcast
+```
+
+The package installs both the desktop application and the systemd unit. The service is not enabled automatically. Its initial JSON configuration is an example; set the actual UDP ports, complete node list, shared key, and optional local IP before starting it. After edits, restart with `sudo systemctl restart bumblebxx-broadcast`; logs are available through `sudo journalctl -u bumblebxx-broadcast`.
+
+To run the node manually in the foreground instead:
+
+```sh
+bumblebxx --check-config
+bumblebxx --service
+```
+
+`bumblebxx` without `--service` opens the desktop GUI. The Linux GUI reads `~/.config/bumblebxx/config.json`; the system service uses `/etc/bumblebxx/config.json`.
+
+### Windows and macOS desktop apps
+
+Download the platform-specific executable or disk image from a workflow's **Artifacts** or from a versioned GitHub release. Launch the app, enter the same mesh settings as the WT32 nodes, and select **Start bridge**. The app persists settings in the user's configuration directory.
+
+| Platform | Build artifacts |
+|---|---|
+| Windows | x64 `.exe` and ARM64 `.exe` |
+| Debian desktop/server | amd64 `.deb` |
+| macOS | Intel `x86_64` `.dmg` and Apple Silicon `arm64` `.dmg` |
+
+The macOS DMGs are unsigned, as requested. The Windows executable is also unsigned. macOS may require the user to explicitly allow the app to open.
+
+### Build and download artifacts
+
+GitHub Actions builds every supported desktop target on each push, pull request, and manual workflow run. Each platform/architecture is a separate downloadable workflow artifact, so individual builds can be selected. Pushing a version tag of the form `v<version>` publishes all desktop artifacts together as a GitHub release; the tag must match the package version in `python/pyproject.toml`.
+
+CI builds each binary on its native operating system and CPU architecture. The Debian package is built on Ubuntu 22.04 for Debian `amd64`. The Python package requires Python 3.10 or newer. The Linux package includes a systemd unit and desktop entry.
+
 ## Tests
 
 Host tests are run with the project script, not `pio test`:
@@ -225,4 +273,4 @@ The web UI is included in the firmware; SPIFFS/LittleFS is not used.
 
 ## CI
 
-GitHub Actions runs host tests and builds the firmware on every push and pull request. The firmware job also checks that the image fits in an OTA slot and publishes build artifacts.
+GitHub Actions runs C++/Python interoperability tests, builds the Windows, Debian, and macOS desktop applications, and builds the firmware on every push and pull request. The desktop builds run natively for Windows x64/ARM64, Debian amd64, and macOS Intel/Apple Silicon. A matching `v<version>` tag publishes all desktop artifacts in one GitHub release. The firmware job also checks that the image fits in an OTA slot and publishes build artifacts.

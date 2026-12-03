@@ -1,0 +1,10 @@
+Package: bumblebxx-broadcast
+Version: @VERSION@
+Section: net
+Priority: optional
+Architecture: amd64
+Depends: adduser, libfontconfig1, libfreetype6, libtcl8.6, libtk8.6, libx11-6, libxext6, libxft2, libxrender1
+Maintainer: dm5xx
+Description: UDP broadcast bridge for routed networks
+ Relays UDP datagrams received on configured ports through a TCP mesh
+ and broadcasts them on the original port in remote LANs.

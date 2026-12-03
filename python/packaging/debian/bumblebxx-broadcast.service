@@ -1,0 +1,19 @@
+[Unit]
+Description=bumblebxx UDP broadcast bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bumblebxx
+Group=bumblebxx
+ExecStart=/usr/bin/bumblebxx --service --config /etc/bumblebxx/config.json
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
