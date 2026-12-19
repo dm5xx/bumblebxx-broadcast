@@ -14,6 +14,252 @@ A device sends UDP to `255.255.255.255`—for example, to discover a radio, cont
 
 **Important:** This is not a Layer 2 tunnel. The bridge binds only the explicitly configured UDP ports. UDP packets received on those ports—including broadcasts and unicast packets addressed to the bridge IP—are sent as broadcasts in the destination LAN. ARP, DHCP, multicast, TCP, and other traffic are not transparently tunneled.
 
+## Contents
+
+1. [The idea in plain words](#the-idea-in-plain-words)
+2. [Words you will meet](#words-you-will-meet)
+3. [What you can do with it](#what-you-can-do-with-it)
+4. [What you need](#what-you-need)
+5. [Step by step: your first bridge with the Windows app](#step-by-step-your-first-bridge-with-the-windows-app)
+6. [Step by step: a WT32-ETH01 as bridge](#step-by-step-a-wt32-eth01-as-bridge)
+7. [Step by step: the console server on Debian](#step-by-step-the-console-server-on-debian)
+8. [Reading the Status page](#reading-the-status-page)
+9. [When something does not work](#when-something-does-not-work)
+10. [Reference (all details)](#reference)
+
+## The idea in plain words
+
+Imagine two houses, each with its own home network. In house A there is a radio that calls out into the network:
+"Hello, I am here!" Every program in house A hears that call and can then find the radio. In house B nobody hears it,
+because such calls (called **broadcasts**) never leave their own network. Even a VPN tunnel between the two houses
+does not carry them.
+
+bumblebxx broadcast is a little **messenger** in each house. The messenger in house A listens for the call, sends it
+through the tunnel to the messenger in house B, and that one shouts the same call again in house B. Now the program in
+house B finds the radio, just as if it were in the same house.
+
+```text
+House A                                   House B
+radio --"Hello, I am here!"--> bridge A ===tunnel (TCP)===> bridge B --"Hello, I am here!"--> program
+```
+
+The messenger can be:
+
+- a small **WT32-ETH01** board with a network cable (firmware in this repository),
+- the **desktop app** on a Windows or Debian PC,
+- the **console server**, a single Python file for a Linux server.
+
+All three understand each other and can be mixed.
+
+## Words you will meet
+
+| Word | What it means |
+|---|---|
+| **LAN** | The network in one house or office (everything behind one router). |
+| **IP address** | The "house number" of a device in the network, for example `192.168.10.50`. |
+| **UDP** | A simple way to send short messages over the network, like postcards. |
+| **Broadcast** | A UDP message to *everybody* in the LAN at once (address `255.255.255.255`). Routers do not pass it on. |
+| **Port** | A numbered "door" on a device. A program listens at one door, for example port `4992`. |
+| **Router** | The box that connects your LAN with other networks. |
+| **VPN / WireGuard** | A secret tunnel through the internet that connects two LANs. WireGuard is one VPN program. |
+| **TCP** | A reliable connection between two devices, like a phone call. The bridges talk to each other over TCP. |
+| **Node** | One bridge (one messenger). Several nodes together form a **mesh**. |
+| **Peer** | From the view of one node: every *other* node. |
+| **Shared key** | A password that must be the same on all nodes, otherwise they refuse to talk to each other. |
+| **Firmware** | The program that runs on the WT32-ETH01 board. |
+| **Flashing** | Copying firmware onto the board. |
+
+## What you can do with it
+
+**Example 1: find a FlexRadio from another site.** A FlexRadio announces itself with UDP broadcasts on port `4992`.
+SmartSDR (the program that controls it) finds it through these broadcasts. With one bridge in the radio's LAN and one
+in the LAN of the SmartSDR PC, both connected by WireGuard, SmartSDR in the other LAN can discover the radio. After
+discovery, control, audio and panadapter data flow directly between SmartSDR and the radio; the bridge only carries
+the discovery broadcasts.
+
+**Example 2: any device that is found by a UDP broadcast.** If a device or program sends its "here I am" messages to
+`255.255.255.255` on a fixed UDP port, enter that port in the bridge and it reaches the other LANs too. You do not
+change anything on the device itself.
+
+**Example 3: more than two sites.** Up to **16 nodes** form one mesh. Every node is connected with every other node,
+so a broadcast from one site reaches all the others.
+
+What it does **not** do: it is not a full network cable through the internet. Only UDP messages on the ports you enter
+are carried. Other traffic (ARP, DHCP, multicast, TCP, other ports) stays where it is. Details:
+[Limitations](#limitations).
+
+## What you need
+
+- Two (or more) LANs that are already connected by a VPN such as WireGuard, so that the bridge IP addresses can reach
+  each other. The LANs must use different address ranges (for example `192.168.10.x` and `192.168.20.x`).
+- In each LAN one bridge node, any of these:
+
+| Node | What you need | File |
+|---|---|---|
+| WT32-ETH01 board | the board, a network cable, power, a USB-to-TTL adapter (3.3 V) for the first flash | `dist/firmware.bin` |
+| Windows PC | Windows x64 | `dist/bumblebxx-broadcast.exe` |
+| Debian PC with desktop | Debian amd64 | `dist/bumblebxx-broadcast_<version>_amd64.deb` |
+| Linux server without screen | Python 3.10 or newer | `dist/bumblebxx_server.py` |
+
+- The UDP port of the broadcasts you want to carry (in the FlexRadio example `4992`).
+- One secret word that you choose as the **shared key** for all nodes.
+
+## Step by step: your first bridge with the Windows app
+
+The pictures below are real screenshots of the desktop app. The values in them (`site-a`, `192.168.10.50`,
+`192.168.20.50`, port `4992`) are **example values**; use the addresses of your own network.
+
+**1. Start the app.** Double-click `bumblebxx-broadcast.exe`. Nothing needs to be installed. Windows SmartScreen may
+warn because the file is not signed; confirm that you want to run it. The first start takes a few seconds. When the
+Windows firewall asks, allow the app (it needs incoming TCP on the mesh port and UDP on your ports).
+
+**2. Fill in the Settings.** On the very first start the app opens the **Settings** tab by itself.
+
+![Desktop app, Settings tab with example values](docs/images/desktop-settings.png)
+
+| Field | What to type | Example |
+|---|---|---|
+| Name / hostname | a name for this node, letters a-z, digits, `-` | `site-a` |
+| Local IPv4 | leave empty (the app picks the right address itself) | *(empty)* |
+| UDP ports this node listens on | the port(s) of the broadcasts, comma-separated | `4992` |
+| Mesh TCP port | the same number on all nodes, default `5555` | `5555` |
+| All nodes | the IP address of every bridge, one per line; your own may be included | `192.168.10.50` and `192.168.20.50` |
+| Shared key | your secret word, the same on all nodes | `my-secret` |
+
+**3. Click "Save & restart".** The app checks the values, saves them and starts the bridge. The settings are stored
+in `%APPDATA%\bumblebxx\config.json`; next time the app starts the bridge by itself.
+
+**4. Do the same on the other side** with the same TCP port, the same node list and the same shared key (only the name
+differs, for example `site-b`).
+
+**5. Look at the Status tab.** When everything is right, it shows **connected** and `1/1 peers connected`:
+
+![Desktop app, Status tab, one peer connected (example values)](docs/images/desktop-status-connected.png)
+
+**6. Test it.** Start the program that should find the device (for example SmartSDR) in the other LAN. In the
+**UDP ports** table the counters **received locally** (broadcasts heard here) and **sent locally** (broadcasts
+repeated here) go up.
+
+The **Update** tab shows the version and where the configuration file is. **Restart** restarts the bridge. To update
+the app, simply use the new `.exe`; your settings stay.
+
+![Desktop app, Update tab](docs/images/desktop-update.png)
+
+Closing the window stops the bridge.
+
+## Step by step: a WT32-ETH01 as bridge
+
+1. **Flash the firmware once over USB** (the board has no USB socket of its own). Connect a USB-to-TTL adapter:
+   adapter TX to board RX0, adapter RX to board TX0, GND to GND, 5 V to 5 V. Connect IO0 to GND, then run
+   `pio run -t upload`. Remove the IO0 wire and reset the board. Details: [Initial flash](#initial-flash).
+2. **Plug in the network cable.** The board gets an address by DHCP. Look it up in your router's list of devices
+   (DHCP leases) or in the serial console (`pio device monitor`, 115200 baud).
+3. **Open the web page** in a browser, for example `http://192.168.10.50/`.
+4. Open **Settings**: name, DHCP or a static IP (IP, Netmask, Gateway, DNS), the UDP ports, the Mesh TCP port, All
+   nodes, the Shared key, and an **Admin password** (user name `admin`) so that not everybody can change the settings.
+5. Click **Save & restart** and check the **Status** tab, which looks like the one of the desktop app.
+
+The web page has the same three tabs as the desktop app: **Status**, **Settings** and **Update**. On **Update** you can
+upload a new `firmware.bin` later without a cable. Drawings of the web pages:
+[settings mockup](docs/images/settings-mockup.svg), [status mockup](docs/images/status-mockup.svg).
+
+## Step by step: the console server on Debian
+
+`bumblebxx_server.py` is one file and needs only Python 3.10 or newer, nothing else.
+
+**Try it with the menu:**
+
+```sh
+python3 bumblebxx_server.py
+```
+
+The main menu shows the status and these choices:
+
+```text
+ 1  Live status (refresh 2 s)
+ 2  Settings
+ 3  Start bridge
+ 4  Restart bridge
+ 5  Log
+ 0  Exit
+```
+
+In **2 Settings** you type the number of a line, enter the new value and finally press `s` (**Save & restart**):
+
+```text
+ 1  Name / hostname        site-a
+ 2  UDP ports (listen)     4992
+ 3  Mesh TCP port          5555
+ 4  All nodes              192.168.10.50, 192.168.20.50
+ 5  Shared key             ••••••
+ 6  Local IPv4 override    (automatic)
+ s  Save & restart
+ 0  Back (discard)
+```
+
+**Start from an example file instead:**
+
+```sh
+python3 bumblebxx_server.py --config myconfig.json --write-example-config
+```
+
+writes this file, which you then edit with any text editor (at least the `shared_key`):
+
+```json
+{
+  "name": "site-a",
+  "udp_ports": [4992],
+  "tcp_port": 5555,
+  "nodes": ["192.168.10.50", "192.168.20.50"],
+  "shared_key": "replace-this-key",
+  "local_ip": ""
+}
+```
+
+Check it:
+
+```sh
+python3 bumblebxx_server.py --config myconfig.json --check-config
+# Configuration is valid: myconfig.json
+```
+
+To let it run all the time as a system service, see [Debian server (single file)](#debian-server-single-file).
+
+## Reading the Status page
+
+Status page and desktop app show the same information:
+
+| Part | Meaning |
+|---|---|
+| Pill at the top right | `1/1 peers connected` = all other nodes are connected. Green = all, orange = some, red = none. |
+| **live** / **stopped** (desktop app) | Whether the bridge runs. |
+| **Mesh** card, big number | How many peers are connected, out of how many. Below: the UDP ports this node listens on. |
+| One card per peer | IP address, state (**connected**, **connecting**, **handshake**, **down**), direction, RX/TX = messages received from / sent to this peer, Drops = messages thrown away because the peer was too slow. |
+| **UDP ports** table | Per port: listened (yes/–), **received locally**, **sent locally**, errors. |
+
+Example: the other node uses a different shared key. The peer card turns red and explains the problem:
+
+![Desktop app, Status tab, peer shows "key" error (example values)](docs/images/desktop-status-key-error.png)
+
+## When something does not work
+
+| You see | What it means | What to do |
+|---|---|---|
+| **key** - "Shared key does not match." | The two nodes use different shared keys. | Type the same key on all nodes. |
+| **TCP port?** | The other side refuses the connection or does not answer as a bridge on that port. | Same Mesh TCP port on all nodes; check the firewall. |
+| **offline** | The other node cannot be reached. | Is it switched on? Is the VPN tunnel up? Is the IP in "All nodes" right? |
+| **waiting** | This node waits for the other node to call (the node with the lower IP address always calls). | Check the firewall and TCP port of the other node. |
+| Connected, but the device is not found | The UDP port is missing. | Add the device's UDP port on the node in the LAN where the device sends its broadcasts. |
+| PC node: no peers or no broadcasts | The PC firewall blocks. | Allow incoming TCP on the mesh port and UDP on your ports. |
+
+More cases: [Troubleshooting](#troubleshooting).
+
+---
+
+# Reference
+
+The rest of this file is the technical reference.
+
 ## Quick start
 
 ### Example setup
