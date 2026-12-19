@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 )
 
 import bumblebxx_server as bx  # noqa: E402
-from logo import LogoWidget, bee_icon  # noqa: E402
+from logo import LogoWidget, app_icon  # noqa: E402
 
 LIME, ORANGE, RED, STEEL = "#8be022", "#f5a01e", "#e5322d", "#4682b4"
 TXT, MUT, CARD, LINE, INPUT_BG = "#fff", "#9aa7b4", "#252a31", "#3a414b", "#1b2026"
@@ -75,10 +75,33 @@ QPushButton[cls="btn"][lv="o"] {{ border-color: {ORANGE}; color: {ORANGE}; }}
 QPushButton[cls="btn"][lv="o"]:hover {{ background: {ORANGE}; color: #15191e; }}
 QPushButton[cls="btn"][lv="r"] {{ border-color: {RED}; color: {RED}; }}
 QPushButton[cls="btn"][lv="r"]:hover {{ background: {RED}; color: #fff; }}
-QScrollBar:vertical {{ background: #15191e; width: 10px; }}
-QScrollBar::handle:vertical {{ background: {LINE}; border-radius: 5px; min-height: 30px; }}
-QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
+QScrollBar:vertical {{ background: #0f1012; width: 12px; margin: 0; }}
+QScrollBar:horizontal {{ background: #0f1012; height: 12px; margin: 0; }}
+QScrollBar::handle:vertical {{ background: #33373f; border-radius: 3px; min-height: 30px; margin: 3px; }}
+QScrollBar::handle:horizontal {{ background: #33373f; border-radius: 3px; min-width: 30px; margin: 3px; }}
+QScrollBar::handle:hover {{ background: #808080; }}
+QScrollBar::handle:pressed {{ background: #ffb347; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 """
+
+
+def lime_title_bar(window: QWidget) -> None:
+    """Windows 11: lime caption with black text, like the DM5XX Electron apps (DWM caption colour attributes).
+
+    Older Windows versions and other systems keep their native title bar (the call fails quietly)."""
+    if sys.platform != "win32":
+        return
+    import ctypes  # noqa: PLC0415 (Windows only)
+
+    dwm_caption_color, dwm_text_color = 35, 36  # DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR (Windows 11 build 22000+)
+    hwnd = ctypes.c_void_p(int(window.winId()))
+    for attribute, colorref in ((dwm_caption_color, 0x0032CD32), (dwm_text_color, 0x00000000)):  # COLORREF 0x00BBGGRR
+        value = ctypes.c_uint32(colorref)
+        try:
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value))
+        except (AttributeError, OSError):
+            return
 
 
 def restyle(widget: QWidget, **props: object) -> None:
@@ -639,7 +662,7 @@ def main() -> int:
     app.setStyleSheet(STYLE)
     icon = QIcon()
     for size in (16, 24, 32, 48, 64, 128, 256):
-        icon.addPixmap(QPixmap.fromImage(bee_icon(size)))
+        icon.addPixmap(QPixmap.fromImage(app_icon(size)))
     app.setWindowIcon(icon)
 
     path = bx.default_config_path()
@@ -655,6 +678,7 @@ def main() -> int:
             pass
     window = MainWindow(ctl)
     window.show()
+    lime_title_bar(window)
     return app.exec()
 
 

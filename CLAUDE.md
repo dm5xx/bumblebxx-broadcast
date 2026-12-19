@@ -13,6 +13,8 @@ Tests: `bash test/run.sh` (Linux/WSL), Python only: `python -m unittest discover
 
 Gotchas:
 - Logo is painted with QPainter (`desktop/logo.py`): QtSvg ignores `textLength`/`letter-spacing`.
+- App icon = DC3 emblem + "BBX" (`logo.APP_ICON_SVG` frame/wreath, lettering painted, user decision 2026-12-19); Windows 11
+  caption lime via DWM (`lime_title_bar`), scrollbars in the DC3 Electron colours.
 - Rich-text QLabels have a 4 px document margin; `rich()` in the desktop app cancels it.
 - WSL deb build needs Qt runtime libs (libGL, xcb-cursor, ...): apt line in README "Build all versions".
 - Offscreen screenshots of the desktop UI: `QT_QPA_PLATFORM=offscreen QT_QPA_FONTDIR=C:/Windows/Fonts`.

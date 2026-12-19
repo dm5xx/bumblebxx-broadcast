@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QByteArray, QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen, QTransform
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
 LIME = QColor("#32cd32")
@@ -96,16 +97,81 @@ def paint_logo(p: QPainter, subtitle: str = "BROADCAST", line_end: float = 171) 
     p.setPen(LIME)
     p.drawText(QPointF(350 - width, 86), subtitle)
 
+# App icon: the DeviceClass3 emblem (laurel wreath + XX) with "BBX" in place of the star, as in the other DM5XX apps
+# (dc3-penetration-test assets/icon.svg). Embedded so PyInstaller needs no data file. The SVG holds frame and wreath;
+# the lettering is painted with QPainter (QtSvg ignores letter-spacing and picks a narrow face for Arial Black).
+APP_ICON_SVG = """\
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<rect x="2" y="2" width="124" height="124" rx="26" fill="#15191e" stroke="#d4af37" stroke-width="3"/>
+<g transform="translate(6 6)">
+<path d="M10 60Q8 18 50 12" fill="none" stroke="#d4af37" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(9.9 54.2) rotate(-130)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(9.9 54.2) rotate(-46)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(11.2 43.7) rotate(-120)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(11.2 43.7) rotate(-36)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(14.2 34.6) rotate(-107)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(14.2 34.6) rotate(-23)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(19.0 27.0) rotate(-92)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(19.0 27.0) rotate(-8)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(25.6 20.9) rotate(-78)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(25.6 20.9) rotate(6)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(34.0 16.2) rotate(-65)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(34.0 16.2) rotate(19)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(44.2 13.0) rotate(-54)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(44.2 13.0) rotate(30)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(50.0 12.0) rotate(-8)"/>
+<path d="M106 60Q108 18 66 12" fill="none" stroke="#d4af37" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(106.1 54.2) rotate(-134)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(106.1 54.2) rotate(-50)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(104.8 43.7) rotate(-144)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(104.8 43.7) rotate(-60)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(101.8 34.6) rotate(-157)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(101.8 34.6) rotate(-73)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(97.0 27.0) rotate(-172)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(97.0 27.0) rotate(-88)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(90.4 20.9) rotate(-186)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(90.4 20.9) rotate(-102)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(82.0 16.2) rotate(-199)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(82.0 16.2) rotate(-115)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(71.8 13.0) rotate(-210)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(71.8 13.0) rotate(-126)"/>
+<path d="M0 0Q3.2 -2.6 13.0 0Q3.2 2.6 0 0Z" fill="#d4af37" transform="translate(66.0 12.0) rotate(-172)"/>
+</g>
+</svg>
+"""
 
-def bee_icon(size: int) -> QImage:
-    """Square app icon: the bee part of the logo on black."""
+
+def _icon_text(p: QPainter, text: str, pixel_size: float, baseline: float, spacing: float,
+               fill: QColor | None = None, stroke: QColor | None = None) -> None:
+    """SVG <text text-anchor="middle" x="58"> in Arial Black with letter-spacing, filled or outlined (3.4 units)."""
+    font = QFont()
+    font.setFamilies(["Arial Black", "Arial", "sans-serif"])
+    font.setPixelSize(round(pixel_size))
+    font.setWeight(QFont.Weight.Black)
+    font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, spacing)
+    path = QPainterPath()
+    path.addText(0, 0, font, text)
+    box = path.boundingRect()
+    path.translate(58 - box.center().x(), baseline)
+    if fill is not None:
+        p.fillPath(path, fill)
+    if stroke is not None:
+        pen = QPen(stroke, 3.4)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        p.strokePath(path, pen)
+
+
+def app_icon(size: int) -> QImage:
+    """Square app icon (taskbar, window, exe, deb) rendered from APP_ICON_SVG."""
     image = QImage(size, size, QImage.Format.Format_ARGB32)
-    image.fill(QColor("#000"))
+    image.fill(Qt.GlobalColor.transparent)
     p = QPainter(image)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.scale(size / 104, size / 104)
-    p.translate(0.5, 8)  # bee spans x 4..99, y 16..72 -> centred in 104 x 104
-    paint_bee(p)
+    QSvgRenderer(QByteArray(APP_ICON_SVG.encode())).render(p, QRectF(0, 0, size, size))
+    p.scale(size / 128, size / 128)
+    p.translate(6, 6)  # the SVG's <g transform="translate(6 6)">
+    _icon_text(p, "BBX", 40, 56, 0, fill=QColor("#fff"))
+    _icon_text(p, "XX", 58, 105, 5, stroke=LIME)
     p.end()
     return image
 
