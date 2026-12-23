@@ -222,14 +222,21 @@ Form parseForm(const std::string& body) {
     return f;
 }
 
+// The server handles one request at a time: a client that stops sending in the middle of a body (cable pulled,
+// browser closed without FIN) would block the web UI for ever. After this many receive timeouts in a row
+// (recv_wait_timeout, 10 s each) the request is given up.
+constexpr int MAX_RECV_TIMEOUTS = 3;
+
 bool readBody(httpd_req_t* r, std::string& out, size_t max) {
     if (r->content_len > max) return false;
     out.resize(r->content_len);
     size_t got = 0;
+    int timeouts = 0;
     while (got < r->content_len) {
         int n = httpd_req_recv(r, &out[got], r->content_len - got);
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < MAX_RECV_TIMEOUTS) continue;
         if (n <= 0) return false;
+        timeouts = 0;
         got += n;
     }
     return true;
@@ -394,10 +401,12 @@ esp_err_t updatePost(httpd_req_t* r) {
     std::unique_ptr<char[]> buf(new char[4096]);
     size_t left = r->content_len;
     bool first = true;
+    int timeouts = 0;
     while (left) {
         int n = httpd_req_recv(r, buf.get(), std::min(left, (size_t)4096));
-        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n == HTTPD_SOCK_ERR_TIMEOUT && ++timeouts < MAX_RECV_TIMEOUTS) continue;
         if (n <= 0) { esp_ota_abort(ota); return ESP_FAIL; }
+        timeouts = 0;
         if (first) {
             first = false;
             if ((uint8_t)buf[0] != 0xE9) { esp_ota_abort(ota); return otaFail(r, "Not an ESP32 firmware (.bin)"); }

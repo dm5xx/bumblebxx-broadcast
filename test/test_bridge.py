@@ -174,6 +174,24 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(frames, [(udp, m) for m in msgs])
         self.assertEqual(peer(b.status(), "127.0.0.1")["tx"], 500)
 
+    def test_oversized_datagram_is_dropped_not_cut(self):
+        # A datagram above 1472 bytes was read cut off and forwarded as if it were complete; the Python node
+        # drops it (same wire protocol).
+        udp = free_port(socket.SOCK_DGRAM)
+        b = self.start(["127.0.0.1", "127.0.0.2"], udp=[udp])
+        s = b.connect("127.0.0.1")
+        self.assertEqual(recv_hello(s), HELLO)
+        time.sleep(0.2)
+        u = self.sock(socket.SOCK_DGRAM)
+        u.bind(("127.0.0.1", 0))
+        u.sendto(b"X" * 1473, ("127.0.0.2", udp))
+        u.sendto(b"Y" * 1472, ("127.0.0.2", udp))
+        u.sendto(b"after", ("127.0.0.2", udp))
+        frames, _ = parse_frames(read_for(s, 1.0))
+        self.assertEqual(frames, [(udp, b"Y" * 1472), (udp, b"after")])
+        port = next(p for p in b.status()["ports"] if p["port"] == udp)
+        self.assertEqual((port["in"], port["err"]), (2, 1))
+
     def test_initiator_connects_to_higher_ip(self):
         tcp = free_port()
         udp = free_port(socket.SOCK_DGRAM)

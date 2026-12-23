@@ -97,7 +97,7 @@ uint32_t ownDrops = 0, dupDrops = 0, rejected = 0;
 struct { uint32_t h, t; } dedup[DEDUP_N];
 int dedupPos = 0;
 
-uint8_t buf[HDR + MAX_PAYLOAD];   // used by the bridge task only
+uint8_t buf[HDR + MAX_PAYLOAD + 1];   // used by the bridge task only; one spare byte shows a datagram that is too long
 
 // ---------------------------------------------------------------- helpers
 
@@ -369,8 +369,11 @@ void onUdp(PortSock& ps, uint32_t now) {
     for (int it = 0; it < UDP_BATCH; it++) {
         sockaddr_in src{};
         socklen_t sl = sizeof src;
-        int n = ::recvfrom(ps.fd, buf + HDR, MAX_PAYLOAD, 0, (sockaddr*)&src, &sl);
+        int n = ::recvfrom(ps.fd, buf + HDR, MAX_PAYLOAD + 1, 0, (sockaddr*)&src, &sl);
         if (n < 0) return;
+        // Longer than a frame can carry: read cut off it would travel on as if it were complete. Dropped and
+        // counted, as the Python node does.
+        if (n > (int)MAX_PAYLOAD) { if (st) st->err++; continue; }
         if (src.sin_addr.s_addr == myIp) { ownDrops++; continue; }   // our own broadcast
         uint32_t h = hashPkt(ps.port, buf + HDR, n);
         if (isDup(h, now)) { dupDrops++; continue; }                // echo of a mesh frame
@@ -460,6 +463,11 @@ void setup(uint32_t ip) {
         p = Peer{};
         p.rx = rx ? rx : (uint8_t*)malloc(RX_CAP);
         p.tx = tx ? tx : (uint8_t*)malloc(TX_CAP);
+        if (!p.rx || !p.tx) {                       // out of memory: without buffers the peer cannot be served
+            LOGI(TAG, "no memory for peer %s", ipStr(nip).s);
+            nPeers--;
+            break;
+        }
         p.ip = nip;
         p.initiator = ntohl(ip) < ntohl(nip);
         p.nextTry = now;
